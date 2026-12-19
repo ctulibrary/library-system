@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Automated Book Borrowing System</title>
+
+<style>
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #c9e8ff;
+    text-align: center;
+}
+
+.container {
+    padding: 20px;
+}
+
+.header {
+    background: #42a5f5;
+    color: #003366;
+    padding: 25px;
+    border-radius: 15px;
+    font-size: 25px;
+    font-weight: bold;
+    margin-bottom: 20px;
+}
+
+.welcome {
+    font-size: 20px;
+    font-weight: bold;
+    margin: 20px;
+}
+
+.buttons {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    flex-wrap: wrap;
+}
+
+button {
+    border: none;
+    padding: 20px;
+    border-radius: 12px;
+    font-size: 17px;
+    color: white;
+    cursor: pointer;
+    min-width: 100px;
+}
+
+.borrow { background: #0755cc; }
+.tracking { background: #159447; }
+.return { background: #d93636; }
+
+.page {
+    display: none;
+    background: white;
+    padding: 20px;
+    border-radius: 15px;
+    margin-top: 20px;
+}
+
+input {
+    width: 90%;
+    padding: 13px;
+    margin: 10px 0;
+    font-size: 16px;
+    border: 1px solid #aaa;
+    border-radius: 8px;
+    box-sizing: border-box;
+}
+
+.confirm {
+    background: #159447;
+    width: 90%;
+    margin-top: 15px;
+}
+
+.scan {
+    background: #0755cc;
+    width: 90%;
+    margin-top: 10px;
+}
+
+.fingerprint {
+    background: #7542bd;
+    width: 90%;
+    margin-top: 10px;
+}
+
+.back {
+    background: #555;
+    width: 90%;
+    margin-top: 10px;
+}
+
+.book-info {
+    background: #e5f4ff;
+    padding: 15px;
+    margin-top: 15px;
+    border-radius: 10px;
+    text-align: left;
+}
+
+.message {
+    font-weight: bold;
+    margin-top: 15px;
+}
+
+.scanner-box {
+    background: #edf5ff;
+    padding: 20px;
+    border-radius: 12px;
+    margin-top: 15px;
+}
+
+.scanner-icon {
+    font-size: 45px;
+    margin: 10px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<div class="welcome">
+Welcome to the Library!
+</div>
+
+<div class="header">
+Automated Book Borrowing System
+</div>
+
+<div class="buttons">
+
+<button class="borrow" onclick="openBorrow()">
+📖<br><br>BORROW
+</button>
+
+<button class="tracking" onclick="openTracking()">
+🔍<br><br>TRACKING
+</button>
+
+<button class="return" onclick="openReturn()">
+↻<br><br>RETURN
+</button>
+
+</div>
+
+<div id="homeMessage" class="message">
+Please select an option
+</div>
+
+<!-- BORROW PAGE -->
+
+<div id="borrowPage" class="page">
+
+<h2>📚 Borrow a Book</h2>
+
+<div class="scanner-box">
+
+<div class="scanner-icon">📱</div>
+
+<h3>Scan Book QR / Barcode</h3>
+
+<p>Use the USB QR scanner to scan the book.</p>
+
+<input
+id="bookQR"
+placeholder="Waiting for QR / Barcode scan..."
+autocomplete="off"
+onkeydown="if(event.key === 'Enter') searchBook()"
+>
+
+<button class="scan" onclick="searchBook()">
+SEARCH SCANNED BOOK
+</button>
+
+</div>
+
+<div id="bookDetails"></div>
+
+<div class="scanner-box">
+
+<div class="scanner-icon">👆</div>
+
+<h3>Student Fingerprint Verification</h3>
+
+<p>Place your finger on the USB fingerprint scanner.</p>
+
+<button class="fingerprint" onclick="verifyFingerprint()">
+VERIFY FINGERPRINT
+</button>
+
+<p id="fingerprintStatus" class="message">
+Waiting for fingerprint verification...
+</p>
+
+</div>
+
+<button class="confirm" onclick="confirmBorrow()">
+CONFIRM BORROW
+</button>
+
+<button class="back" onclick="goHome()">
+BACK TO HOME
+</button>
+
+<div id="borrowMessage" class="message"></div>
+
+</div>
+
+<!-- TRACKING PAGE -->
+
+<div id="trackingPage" class="page">
+
+<h2>📘 Book Tracking</h2>
+
+<p>Tracking page will be added next.</p>
+
+<button class="back" onclick="goHome()">
+BACK TO HOME
+</button>
+
+</div>
+
+<!-- RETURN PAGE -->
+
+<div id="returnPage" class="page">
+
+<h2>📕 Return a Book</h2>
+
+<p>Return function will be added next.</p>
+
+<button class="back" onclick="goHome()">
+BACK TO HOME
+</button>
+
+</div>
+
+</div>
+
+<script>
+
+// SAMPLE LIBRARY BOOKS
+
+const books = [
+{
+id: "1001",
+title: "Introduction to Programming",
+author: "John Smith",
+category: "Computer Science",
+available: true
+},
+{
+id: "1002",
+title: "English Grammar",
+author: "Maria Santos",
+category: "English",
+available: true
+},
+{
+id: "1003",
+title: "Basic Mathematics",
+author: "Robert Brown",
+category: "Mathematics",
+available: true
+}
+];
+
+let selectedBook = null;
+
+// IMPORTANT:
+// This is only a demonstration flag.
+// Real fingerprint verification requires
+// compatible fingerprint scanner SDK integration.
+
+let fingerprintVerified = false;
+
+function hidePages() {
+    document.getElementById("borrowPage").style.display = "none";
+    document.getElementById("trackingPage").style.display = "none";
+    document.getElementById("returnPage").style.display = "none";
+}
+
+function openBorrow() {
+    hidePages();
+
+    document.getElementById("borrowPage").style.display = "block";
+
+    document.getElementById("homeMessage").innerHTML = "";
+
+    resetBorrow();
+    
+    document.getElementById("bookQR").focus();
+}
+
+function openTracking() {
+    hidePages();
+
+    document.getElementById("trackingPage").style.display = "block";
+}
+
+function openReturn() {
+    hidePages();
+
+    document.getElementById("returnPage").style.display = "block";
+}
+
+function goHome() {
+    hidePages();
+
+    document.getElementById("homeMessage").innerHTML =
+    "Please select an option";
+}
+
+function resetBorrow() {
+    selectedBook = null;
+    fingerprintVerified = false;
+
+    document.getElementById("bookQR").value = "";
+
+    document.getElementById("bookDetails").innerHTML = "";
+
+    document.getElementById("fingerprintStatus").innerHTML =
+    "Waiting for fingerprint verification...";
+
+    document.getElementById("borrowMessage").innerHTML = "";
+}
+
+// SEARCH BOOK USING QR / BARCODE
+
+function searchBook() {
+
+    let qr = document.getElementById("bookQR").value.trim();
+
+    let details = document.getElementById("bookDetails");
+
+    if (!qr) {
+        details.innerHTML =
+        "<p>Please scan the book QR code first.</p>";
+        return;
+    }
+
+    // Reset verification whenever a new book is scanned.
+    fingerprintVerified = false;
+
+    document.getElementById("fingerprintStatus").innerHTML =
+    "Waiting for fingerprint verification...";
+
+    document.getElementById("borrowMessage").innerHTML = "";
+
+    selectedBook = books.find(book => book.id === qr);
+
+    if (selectedBook) {
+
+        details.innerHTML = `
+        <div class="book-info">
+
+        <h3>Book Information</h3>
+
+        <p><b>Book ID:</b> ${selectedBook.id}</p>
+
+        <p><b>Title:</b> ${selectedBook.title}</p>
+
+        <p><b>Author:</b> ${selectedBook.author}</p>
+
+        <p><b>Category:</b> ${selectedBook.category}</p>
+
+        <p><b>Status:</b>
+        ${selectedBook.available ? "Available" : "Borrowed"}
+        </p>
+
+        </div>`;
+
+    } else {
+
+        details.innerHTML =
+        "<p>Book not found. Please scan a registered book.</p>";
+
+        selectedBook = null;
+    }
+}
+
+// FINGERPRINT VERIFICATION
+
+function verifyFingerprint() {
+
+    if (!selectedBook) {
+        document.getElementById("fingerprintStatus").innerHTML =
+        "Please scan a book first.";
+        return;
+    }
+
+    document.getElementById("fingerprintStatus").innerHTML =
+    "Fingerprint scanner integration is required. No fingerprint has been verified.";
+
+    /*
+      CONNECT YOUR ACTUAL USB FINGERPRINT SCANNER HERE.
+
+      The scanner's compatible Android SDK or application
+      should perform fingerprint matching.
+
+      Only after the SDK reports a successful match
+      should fingerprintVerified become true.
+
+      Example integration callback:
+
+      function onFingerprintMatched(studentRecord) {
+          fingerprintVerified = true;
+          document.getElementById("fingerprintStatus").innerHTML =
+          "Fingerprint verified successfully!";
+      }
+    */
+}
+
+// CONFIRM BORROWING
+
+function confirmBorrow() {
+
+    let message = document.getElementById("borrowMessage");
+
+    if (!selectedBook) {
+        message.innerHTML =
+        "Please scan a book first.";
+        return;
+    }
+
+    if (!selectedBook.available) {
+        message.innerHTML =
+        "This book is already borrowed.";
+        return;
+    }
+
+    if (!fingerprintVerified) {
+        message.innerHTML =
+        "Please complete fingerprint verification first.";
+        return;
+    }
+
+    selectedBook.available = false;
+
+    message.innerHTML =
+    "Borrow successful! Book: " + selectedBook.title;
+
+    document.getElementById("bookDetails").innerHTML = "";
+
+    document.getElementById("fingerprintStatus").innerHTML =
+    "Fingerprint verified successfully.";
+}
+
+</script>
+
+</body>
+</html>
